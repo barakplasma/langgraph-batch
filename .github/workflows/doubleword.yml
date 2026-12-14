@@ -4,9 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       model:
-        description: "Optional model ID for a billable two-prompt batch. Leave blank to check authentication only."
-        required: false
+        description: "Doubleword Chat Completions model ID"
+        default: Qwen/Qwen4-35B-A3B-FP8
+        required: true
         type: string
+      run_batch:
+        description: Submit a billable two-prompt batch after verifying model access
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -23,12 +28,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        if: inputs.model != ''
+        if: inputs.run_batch
         with:
           python-version: "3.11"
-      - if: inputs.model != ''
+      - if: inputs.run_batch
         run: python -m pip install -e ".[test]"
       - name: Exchange GitHub identity, verify access and optionally run the batch
         env:
+          SUBMIT_BATCH: ${{ inputs.run_batch }}
           DOUBLEWORD_MODEL: ${{ inputs.model }}
         run: bash .github/doubleword.sh

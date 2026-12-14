@@ -37,9 +37,13 @@ exchange
 echo "Checking model access"
 curl -fsS --max-time 30 https://api.doubleword.ai/v1/models \
   -H "Authorization: Bearer $(cat "$DOUBLEWORD_TOKEN_FILE")" |
-  jq -er '.data[0].id | strings | select(length > 0) | "Authenticated. First model: \(.)"'
+  jq -e --arg model "$DOUBLEWORD_MODEL" 'any(.data[]; .id == $model)' >/dev/null || {
+    echo "Could not verify the selected model via /v1/models" >&2
+    exit 1
+  }
+echo "Authenticated and verified model access"
 
-if [[ -n "$DOUBLEWORD_MODEL" ]]; then
+if [[ "$SUBMIT_BATCH" == true ]]; then
   # The transport rereads the token before each request, including polls.
   (while sleep "$refresh_after"; do exchange; done) &
   refresh_pid=$!

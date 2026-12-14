@@ -53,8 +53,8 @@ classification instruction.
 ## Optional live Doubleword smoke test
 
 Run [Doubleword OIDC](https://github.com/barakplasma/langgraph-batch/actions/workflows/doubleword.yml)
-manually on `main`. Leave the model blank to verify authentication via `/v1/models`.
-Supplying a batch-enabled model ID submits two synthetic sentiment prompts in
+manually on `main`. By default it checks access to `Qwen/Qwen4-35B-A3B-FP8`
+via `/v1/models`. Selecting `run_batch` submits two synthetic sentiment prompts in
 one potentially billable batch. The job refreshes short-lived tokens and stops
 after 60 minutes. A remote batch may continue beyond that limit.
 
@@ -69,8 +69,8 @@ The default test suite skips it. No Node.js installation is needed for this test
 
 1. Store a [Doubleword API key](https://app.doubleword.ai/api-keys) in your
    environment as `DOUBLEWORD_API_KEY`. Keep it out of source control.
-2. Set `DOUBLEWORD_MODEL` to a Chat Completions model ID with batch access
-   on your account. Ensure your account has credits.
+2. Ensure your account has credits and batch access to `Qwen/Qwen4-35B-A3B-FP8`.
+   Set `DOUBLEWORD_MODEL` to override the default.
 3. Run `RUN_DOUBLEWORD=1 python -m pytest -q tests/test_doubleword.py`.
 
 The test uses the [Doubleword Batch API](https://docs.doubleword.ai/inference-api/batch-inference)

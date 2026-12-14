@@ -60,7 +60,7 @@ after 60 minutes. A remote batch may continue beyond that limit.
 
 The [Doubleword trust policy](https://app.doubleword.ai/auth?tab=oidc) must allow
 issuer `https://token.actions.githubusercontent.com`, audience `https://api.doubleword.ai/v1`,
-subject `repo:barakplasma/langgraph-batch:ref:refs/heads/main` and scopes
+subject `repo:barakplasma@62937/langgraph-batch@1496735421:ref:refs/heads/main` and scopes
 `models:read batches files`. No static GitHub secret is needed.
 
 ### Local live test

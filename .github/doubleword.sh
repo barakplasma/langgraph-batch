@@ -10,17 +10,22 @@ trap cleanup EXIT
 
 exchange() {
   local jwt response token
+  echo "Requesting GitHub OIDC token"
   jwt=$(curl -fsS --max-time 30 \
     -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
     "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https%3A%2F%2Fapi.doubleword.ai%2Fv1" |
     jq -er '.value | strings | select(length > 0)')
   echo "::add-mask::$jwt"
-  response=$(curl -fsS --max-time 30 https://api.doubleword.ai/oauth/token \
+  echo "Exchanging token with Doubleword"
+  response=$(curl -sS --fail-with-body --max-time 30 https://api.doubleword.ai/oauth/token \
     --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:token-exchange' \
     --data-urlencode 'subject_token_type=urn:ietf:params:oauth:token-type:jwt' \
     --data-urlencode "subject_token=$jwt" \
     --data-urlencode 'organization_id=2b9e3eb7-c357-456d-9bae-7771b0c080be' \
-    --data-urlencode 'scope=models:read batches files')
+    --data-urlencode 'scope=models:read batches files') || {
+    jq -r '"Exchange failed: " + ([.error, .error_description] | map(select(type == "string")) | join(" ") | gsub("[A-Za-z0-9_.-]{60,}"; "[redacted]") | @json)' <<< "$response"
+    return 1
+  }
   token=$(jq -er '.access_token | strings | select(length > 0)' <<< "$response")
   echo "::add-mask::$token"
   printf '%s' "$token" > "$DOUBLEWORD_TOKEN_FILE.tmp"
@@ -29,6 +34,7 @@ exchange() {
 }
 
 exchange
+echo "Checking model access"
 curl -fsS --max-time 30 https://api.doubleword.ai/v1/models \
   -H "Authorization: Bearer $(cat "$DOUBLEWORD_TOKEN_FILE")" |
   jq -er '.data[0].id | strings | select(length > 0) | "Authenticated. First model: \(.)"'

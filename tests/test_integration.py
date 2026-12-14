@@ -2,6 +2,7 @@ import asyncio
 
 import pytest
 from langchain_openai import ChatOpenAI
+from langgraph.graph import StateGraph
 from openai import DefaultAsyncHttpxClient
 
 from examples.classify import build_graph
@@ -9,12 +10,12 @@ from langgraph_batch import BatchAPI, BatchSettings
 
 
 @pytest.fixture
-def graph_and_batch(mockagents_url):
-    model = ChatOpenAI(model="gpt-4o-mini", base_url=mockagents_url, api_key="test")
+def graph_and_batch(aimock_url):
+    model = ChatOpenAI(model="gpt-4o-mini", base_url=aimock_url, api_key="test")
     graph = build_graph(model)
     batch = BatchAPI(
         graph,
-        BatchSettings(base_url=mockagents_url, api_key="test", poll_interval="1s"),
+        BatchSettings(base_url=aimock_url, api_key="test", poll_interval="50ms"),
     )
     return graph, batch
 
@@ -36,7 +37,7 @@ async def test_batch_matches_ordinary_graph_for_1000_inputs(
     ordinary = await graph.abatch(inputs, config={"max_concurrency": 25})
     assert requests == [("POST", "/v1/chat/completions")] * len(inputs)
     assert ordinary == [
-        {"text": item["text"], "label": item["text"]} for item in inputs
+        {"text": item["text"], "label": "Mock batch completion"} for item in inputs
     ]
     requests.clear()
 
@@ -75,5 +76,21 @@ async def test_ordinary_invocation_is_isolated_during_batch(
         resume_batch.set()
 
     assert ordinary == {"text": "interactive-only", "label": "interactive-only"}
-    assert run.result() == [{"text": "batch-only", "label": "batch-only"}]
+    assert run.result() == [{"text": "batch-only", "label": "Mock batch completion"}]
     assert requests.count(("POST", "/v1/chat/completions")) == 1
+
+
+async def test_batch_routes_each_response_to_its_input(aimock_url):
+    # AIMock returns fixed text, but echoes the request model for each JSONL row.
+    model = ChatOpenAI(model="gpt-4o-mini", base_url=aimock_url, api_key="test")
+
+    async def identify(state):
+        response = await model.ainvoke("identify", model=state["model"])
+        return {"model": response.response_metadata["model_name"]}
+
+    graph = StateGraph(dict)
+    graph.add_node("identify", identify)
+    graph.set_entry_point("identify")
+    settings = BatchSettings(base_url=aimock_url, api_key="test", poll_interval="50ms")
+    inputs = [{"model": f"mock-{i}"} for i in range(20)]
+    assert await BatchAPI(graph.compile(), settings).abatch(inputs) == inputs

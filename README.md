@@ -19,32 +19,27 @@ cancelled. The wrapper forwards graph kwargs and preserves caller-supplied threa
 
 ## Run locally
 
-Use Python 3.11+ and the [MockAgents v0.5.0 binary](https://github.com/mockagents/mockagents/releases/tag/v0.5.0)
-for your platform. Put `mockagents` on PATH or set `MOCKAGENTS_BIN` to its full path.
+Use Python 3.11 and Node.js 24 for the test suite. Node runs
+[AIMock](https://github.com/CopilotKit/aimock) locally and is only needed for testing.
 
 ```sh
 python -m venv .venv
 . .venv/bin/activate
 python -m pip install -e '.[test]'
+npm ci --prefix tests --ignore-scripts --no-audit --no-fund
 python -m pytest -q
 ```
 
-The integration tests start and stop MockAgents on a temporary port. They skip
-if the binary is missing. CI installs checksum-verified MockAgents binaries. Linux tests run on pushes and
-pull requests to `main`. Windows tests run only when a GitHub release is published.
-The same one-node graph processes 1,000 distinct inputs via ordinary chat calls
-and then a single batch. The echo fixture makes swapped or missing answers
-visible. The test checks that the batch client calls only Files and Batches.
+Pytest starts AIMock on a temporary loopback port. No hosted provider or API key
+is required. Linux tests run on pushes and pull requests to `main`. Windows tests
+run only when a GitHub release is published.
 
-To run the example by hand, start the server in a separate terminal using the
-fixture from this checkout. MockAgents stores local data in its working directory.
+The same graph processes 1,000 inputs via ordinary chat calls and then a single
+batch. The test checks parity and verifies that the batch client calls only Files
+and Batches. AIMock returns fixed completion text, so a separate test uses distinct
+model names echoed in response metadata to verify per-input routing.
 
-```sh
-agents="$PWD/tests/agents"
-cd "$(mktemp -d)"
-mockagents start --agents-dir "$agents" --port 8765
-```
-
+To try the example, run `node tests/aimock.mjs 8765` in a separate terminal.
 Then run this from the checkout with the virtual environment active.
 
 ```sh
@@ -52,10 +47,8 @@ BATCH_BASE_URL=http://127.0.0.1:8765/v1 BATCH_API_KEY=test \
   BATCH_MODEL=gpt-4o-mini BATCH_POLL_INTERVAL=1s python -m examples.classify
 ```
 
-The mock echoes the two inputs. A real chat model sees the sentiment classification
-instruction. To run the optional **billable** Doubleword smoke test, set
-`DOUBLEWORD_API_KEY` and `DOUBLEWORD_MODEL` in your environment and run
-`RUN_DOUBLEWORD=1 python -m pytest tests/test_doubleword.py`.
+Both labels will read `Mock batch completion`. A real model receives the sentiment
+classification instruction.
 
 ## Configuration
 

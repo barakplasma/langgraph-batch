@@ -1,0 +1,12 @@
+apiVersion: mockagents/v1
+kind: Agent
+metadata:
+  name: echo
+spec:
+  protocol: openai-chat-completions
+  model: gpt-4o-mini
+  behavior:
+    scenarios:
+      - name: echo
+        response:
+          content: "{{ .Message }}"

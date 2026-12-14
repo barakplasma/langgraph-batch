@@ -52,7 +52,19 @@ classification instruction.
 
 ## Optional live Doubleword smoke test
 
-This sends two synthetic sentiment prompts in one potentially billable batch.
+Run [Doubleword OIDC](https://github.com/barakplasma/langgraph-batch/actions/workflows/doubleword.yml)
+manually on `main`. Leave the model blank to verify authentication via `/v1/models`.
+Supplying a batch-enabled model ID submits two synthetic sentiment prompts in
+one potentially billable batch. The job refreshes short-lived tokens and stops
+after 60 minutes. A remote batch may continue beyond that limit.
+
+The [Doubleword trust policy](https://app.doubleword.ai/auth?tab=oidc) must allow
+issuer `https://token.actions.githubusercontent.com`, audience `https://api.doubleword.ai/v1`,
+subject `repo:barakplasma/langgraph-batch:ref:refs/heads/main` and scopes
+`models:read batches files`. No static GitHub secret is needed.
+
+### Local live test
+
 The default test suite skips it. No Node.js installation is needed for this test.
 
 1. Store a [Doubleword API key](https://app.doubleword.ai/api-keys) in your

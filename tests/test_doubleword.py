@@ -11,16 +11,22 @@ from langgraph_batch import BatchAPI, BatchSettings
 
 @pytest.mark.skipif(
     os.getenv("RUN_DOUBLEWORD") != "1",
-    reason="Set RUN_DOUBLEWORD=1, DOUBLEWORD_API_KEY and DOUBLEWORD_MODEL to opt in",
+    reason="Set RUN_DOUBLEWORD=1 to opt in to the live Doubleword test",
 )
 async def test_doubleword_smoke():
-    for name in ("DOUBLEWORD_API_KEY", "DOUBLEWORD_MODEL"):
-        if not os.getenv(name, "").strip():
-            pytest.fail(f"Set {name} before running the live Doubleword test")
+    if not os.getenv("DOUBLEWORD_MODEL", "").strip():
+        pytest.fail("Set DOUBLEWORD_MODEL before running the live Doubleword test")
+    token_file = os.getenv("DOUBLEWORD_TOKEN_FILE")
+    if not token_file and not os.getenv("DOUBLEWORD_API_KEY"):
+        pytest.fail("Set DOUBLEWORD_API_KEY or DOUBLEWORD_TOKEN_FILE")
 
     settings = BatchSettings(
         base_url="https://api.doubleword.ai/v1",
-        api_key=os.environ["DOUBLEWORD_API_KEY"],
+        **(
+            {"token_file": token_file}
+            if token_file
+            else {"api_key": os.environ["DOUBLEWORD_API_KEY"]}
+        ),
     )
     model = ChatOpenAI(
         model=os.environ["DOUBLEWORD_MODEL"],

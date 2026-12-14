@@ -30,7 +30,8 @@ python -m pytest -q
 ```
 
 The integration tests start and stop MockAgents on a temporary port. They skip
-if the binary is missing. CI installs the checksum-pinned Linux and Windows releases.
+if the binary is missing. CI installs checksum-verified MockAgents binaries. Linux tests run on pushes and
+pull requests to `main`. Windows tests run only when a GitHub release is published.
 The same one-node graph processes 1,000 distinct inputs via ordinary chat calls
 and then a single batch. The echo fixture makes swapped or missing answers
 visible. The test checks that the batch client calls only Files and Batches.

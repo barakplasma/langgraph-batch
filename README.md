@@ -50,6 +50,21 @@ BATCH_BASE_URL=http://127.0.0.1:8765/v1 BATCH_API_KEY=test \
 Both labels will read `Mock batch completion`. A real model receives the sentiment
 classification instruction.
 
+## Optional live Doubleword smoke test
+
+This sends two synthetic sentiment prompts in one potentially billable batch.
+The default test suite skips it. No Node.js installation is needed for this test.
+
+1. Store a [Doubleword API key](https://app.doubleword.ai/api-keys) in your
+   environment as `DOUBLEWORD_API_KEY`. Keep it out of source control.
+2. Set `DOUBLEWORD_MODEL` to a Chat Completions model ID with batch access
+   on your account. Ensure your account has credits.
+3. Run `RUN_DOUBLEWORD=1 python -m pytest -q tests/test_doubleword.py`.
+
+The test uses the [Doubleword Batch API](https://docs.doubleword.ai/inference-api/batch-inference)
+with a 24-hour completion window. It waits for both responses and checks input
+order and nonempty labels. Stopping pytest does not cancel a submitted job.
+
 ## Configuration
 
 | Environment variable | Default or purpose |
